@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "8000:3000"
+    volumes:
+      # แมปโฟลเดอร์เครื่องเรา เข้ากับโฟลเดอร์ใน Container
+      - .:/usr/src/app
+      - /usr/src/app/node_modules
+    # สั่งให้ NestJS รันในโหมด dev (Watch mode)
+    command: npm run start:dev

@@ -6,11 +6,13 @@ import { StudentsService } from './students.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Student } from './entities/students.entity';
 import { LockService } from '../common/lock.service';
-
+import { NotificationService } from '../notifications/notification.service';
+import { EmailModule } from '../email/email.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Student])],
+  imports: [TypeOrmModule.forFeature([Student])
+,EmailModule],
   controllers: [StudentsController],
-  providers: [StudentsService, LockService],
+  providers: [StudentsService, LockService, NotificationService],
 })
 export class StudentsModule {}

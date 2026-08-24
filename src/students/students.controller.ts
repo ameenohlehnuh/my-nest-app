@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Param, Body, HttpCode, HttpStatus, Patch } from '@nestjs/common';
+import { Controller, Post, Get, Param, Body, HttpCode, HttpStatus, Patch, ParseIntPipe } from '@nestjs/common';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { StudentsService } from './students.service';
 
@@ -50,5 +50,13 @@ export class StudentsController {
   @Post(':id/process-report')
   processReport(@Param('id') id: string) {
     return this.studentsService.processGraduationReport(+id);
+  }
+
+  @Post(':id/enroll')
+  async enroll(
+    @Param('id', ParseIntPipe) studentId: number,
+    @Body('courseId') courseId: number,
+  ) {
+    return await this.studentsService.enrollCourse(studentId, courseId || 101);
   }
 }

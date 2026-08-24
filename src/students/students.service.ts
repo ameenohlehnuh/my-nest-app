@@ -6,13 +6,16 @@ import { Student } from './entities/students.entity';
 import { Repository } from 'typeorm';
 import Redis from 'ioredis';
 import { LockService } from '../common/lock.service';
+import { REDIS_PUBLISHER } from '../redis/redis.module';
+import { EnrollmentCreatedEvent } from './events/enrollment-created.event';
 
 @Injectable()
 export class StudentsService {
     constructor(
         @InjectRepository(Student)
         private readonly studentRepository: Repository<Student>,
-        @Inject('REDIS_CLIENT')
+
+        @Inject(REDIS_PUBLISHER)
         private readonly redis: Redis,
         private readonly lockService: LockService,
     ) { }
@@ -193,4 +196,31 @@ export class StudentsService {
 
         return { views: newCount };
     }
+    // Publish เหตุการณ์การสมัครเข้าหลักสูตร (enrollment.created)
+    async enrollCourse(studentId: number, courseId: number) {
+        // 1. ตรวจสอบว่ามีนักศึกษาคนนี้อยู่จริงหรือไม่
+        const student = await this.studentRepository.findOneBy({ id: studentId });
+        if (!student) {
+            throw new NotFoundException(`Student with ID ${studentId} not found`);
+        }
+
+        // 2. ออกแบบ Event Payload ตาม Schema ที่กำหนด
+        const eventPayload: EnrollmentCreatedEvent = {
+            studentId: student.id,
+            courseId: courseId,
+            email: `student_${student.id}@psu.ac.th`,
+            enrolledAt: new Date().toISOString(),
+        };
+
+        // 3. Publish ข้อมูลออกไปยัง Redis Channel "enrollment.created"
+        await this.redis.publish('enrollment.created', JSON.stringify(eventPayload));
+        console.log('🚀 [StudentsService] Event published to "enrollment.created":', eventPayload);
+
+        return {
+            success: true,
+            message: `Student ${studentId} enrolled in course ${courseId} successfully`,
+            data: eventPayload,
+        };
+    }
+    
 }
